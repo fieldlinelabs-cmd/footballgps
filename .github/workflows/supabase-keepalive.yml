@@ -11,13 +11,19 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase REST API
+      # 読み取りだけでは休止を防げなかった（2026-12-08に休止）ため、
+      # keepalive_ping() で実際にデータベースへ書き込む。
+      # 関数の定義は supabase/migrations/20261210000000_keepalive_ping.sql
+      - name: Ping Supabase (write)
         run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${SUPABASE_URL}/rest/v1/player_nicknames?select=id&limit=1" \
+          status=$(curl -s -o response.txt -w "%{http_code}" -X POST \
+            "${SUPABASE_URL}/rest/v1/rpc/keepalive_ping" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{}')
           echo "HTTP status: $status"
+          echo "Response: $(cat response.txt)"
           if [ "$status" != "200" ]; then
             echo "Supabase ping failed with status $status"
             exit 1
