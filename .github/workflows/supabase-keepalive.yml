@@ -16,10 +16,16 @@ jobs:
       # 関数の定義は supabase/migrations/20261210000000_keepalive_ping.sql
       - name: Ping Supabase (write)
         run: |
+          # Secret の末尾に改行が入っていると、ヘッダーがそこで終わって
+          # 後ろのヘッダーとJSON本文が壊れる（PGRST102 で失敗した、2026-12-10）。
+          # 読み取りだけのpingでは表に出なかったので、空白と改行を取り除いてから使う。
+          url=$(printf '%s' "$SUPABASE_URL" | tr -d '[:space:]')
+          url=${url%/}
+          key=$(printf '%s' "$SUPABASE_ANON_KEY" | tr -d '[:space:]')
           status=$(curl -s -o response.txt -w "%{http_code}" -X POST \
-            "${SUPABASE_URL}/rest/v1/rpc/keepalive_ping" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            "${url}/rest/v1/rpc/keepalive_ping" \
+            -H "apikey: ${key}" \
+            -H "Authorization: Bearer ${key}" \
             -H "Content-Type: application/json" \
             -d '{}')
           echo "HTTP status: $status"
