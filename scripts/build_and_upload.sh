@@ -19,7 +19,12 @@ if [ ! -f "$API_KEY_PATH" ]; then
 fi
 
 echo "==> Build番号を全ターゲット一括インクリメント"
-xcrun agvtool next-version -all
+# agvtool next-version はテスト用ターゲットの番号を基準に数えることがあり、
+# 番号が下がる場合があるため、全ターゲット中の最大値+1をそろえて設定する
+CURRENT_MAX=$(grep -o 'CURRENT_PROJECT_VERSION = [0-9]*' "$PROJECT_DIR/FootballGPS.xcodeproj/project.pbxproj" | grep -o '[0-9]*$' | sort -n | tail -1)
+NEXT_VERSION=$((CURRENT_MAX + 1))
+echo "    $CURRENT_MAX -> $NEXT_VERSION"
+xcrun agvtool new-version -all "$NEXT_VERSION"
 
 echo "==> アーカイブ作成 (scheme: $SCHEME)"
 rm -rf "$ARCHIVE_PATH"
