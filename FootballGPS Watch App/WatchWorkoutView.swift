@@ -84,9 +84,220 @@ struct StartView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(isRequestingPermission)
-            
+
+            // 未送信のデータがある時だけ表示する
+            TransferStatusView()
         }
         .padding()
+    }
+}
+
+// MARK: - Transfer Status View
+
+/// 最初の画面用: iPhoneへ送れていない計測がある時だけ「未送信 N件」を出す。
+/// 件数は送信待ちフォルダに残っているセッションの数で、送信が終わると自動で消える
+struct TransferStatusView: View {
+    @ObservedObject private var connectivityService = WatchConnectivityService.shared
+    @State private var showingList = false
+
+    var body: some View {
+        // 一覧のシートは、表示が切り替わっても消えない入れ物に付ける
+        VStack(spacing: 0) {
+            if connectivityService.pendingSessionCount > 0 {
+                Button {
+                    showingList = true
+                } label: {
+                    PendingStatusLabel(
+                        title: "未送信 \(connectivityService.pendingSessionCount)件",
+                        showsHint: true
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .pendingTransfersSheet(isPresented: $showingList)
+    }
+}
+
+/// サマリー画面用: 今終えた計測が実際にどうなったかを出す。
+/// 件数が0になった理由（送れた・削除した・保存に失敗した）を区別するため、件数ではなくその計測の状態で決める
+struct SessionTransferStatusView: View {
+    let sessionId: String
+    @ObservedObject private var connectivityService = WatchConnectivityService.shared
+    @State private var showingList = false
+
+    /// 今回の計測以外で、まだ送れていない計測の数
+    private var otherPendingCount: Int {
+        connectivityService.pendingSessions.filter { $0.id != sessionId }.count
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            switch connectivityService.transferStatus(sessionId: sessionId) {
+            case .pending:
+                Button {
+                    showingList = true
+                } label: {
+                    PendingStatusLabel(title: "未送信", showsHint: true)
+                }
+                .buttonStyle(.plain)
+            case .sent:
+                Label("iPhoneに送信済み", systemImage: "checkmark.circle")
+                    .font(.caption2)
+                    .foregroundStyle(.green)
+            case .deleted:
+                VStack(spacing: 2) {
+                    Label("削除しました", systemImage: "trash")
+                        .font(.caption2)
+                    Text("iPhoneには送られていません")
+                        .font(.system(size: 10))
+                }
+                .foregroundStyle(.secondary)
+            case .saveFailed:
+                Label("保存できませんでした", systemImage: "exclamationmark.triangle")
+                    .font(.caption2)
+                    .foregroundStyle(.red)
+            case .unknown:
+                EmptyView()
+            }
+
+            if otherPendingCount > 0 {
+                Button {
+                    showingList = true
+                } label: {
+                    Text("ほかに未送信 \(otherPendingCount)件")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.orange)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .pendingTransfersSheet(isPresented: $showingList)
+    }
+}
+
+/// 🟠「未送信…」の表示（タップで一覧を開く）
+private struct PendingStatusLabel: View {
+    let title: String
+    let showsHint: Bool
+
+    var body: some View {
+        VStack(spacing: 2) {
+            Label(title, systemImage: "iphone.slash")
+                .font(.caption2)
+                .foregroundStyle(.orange)
+            if showsHint {
+                Text("iPhoneの近くで自動で送ります")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+}
+
+private extension View {
+    /// 未送信の一覧（送り直し・削除ができる）をシートで開く
+    func pendingTransfersSheet(isPresented: Binding<Bool>) -> some View {
+        sheet(isPresented: isPresented) {
+            NavigationStack {
+                PendingTransfersView()
+            }
+        }
+    }
+}
+
+// MARK: - Pending Transfers View
+
+/// 未送信の計測の一覧。送り直しと、ユーザーの判断による削除ができる
+struct PendingTransfersView: View {
+    @ObservedObject private var connectivityService = WatchConnectivityService.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var deletionTarget: PendingSessionInfo?
+    @State private var resendMessage: String?
+
+    var body: some View {
+        List {
+            Section {
+                Button {
+                    connectivityService.resendPendingFiles()
+                    resendMessage = "送信の順番待ちに入れました。iPhoneの近くで送られます"
+                } label: {
+                    Label("送り直す", systemImage: "arrow.clockwise")
+                }
+                if let resendMessage {
+                    Text(resendMessage)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section {
+                ForEach(connectivityService.pendingSessions) { info in
+                    Button {
+                        deletionTarget = info
+                    } label: {
+                        PendingSessionRow(info: info)
+                    }
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            deletionTarget = info
+                        } label: {
+                            Label("削除", systemImage: "trash")
+                        }
+                    }
+                }
+            } footer: {
+                Text("タップすると削除できます")
+                    .font(.system(size: 10))
+            }
+        }
+        .navigationTitle("未送信")
+        .onChange(of: connectivityService.pendingSessionCount) { _, count in
+            // すべて送れた・削除した時は一覧を閉じる
+            if count == 0 { dismiss() }
+        }
+        .alert(
+            "この記録を削除しますか？",
+            isPresented: Binding(
+                get: { deletionTarget != nil },
+                set: { if !$0 { deletionTarget = nil } }
+            ),
+            presenting: deletionTarget
+        ) { info in
+            Button("削除", role: .destructive) {
+                connectivityService.deletePendingSession(sessionId: info.id)
+                deletionTarget = nil
+            }
+            Button("キャンセル", role: .cancel) {
+                deletionTarget = nil
+            }
+        } message: { _ in
+            Text("iPhoneに送られていない記録です。削除すると元に戻せません")
+        }
+    }
+}
+
+/// 未送信の一覧の1行（日時・時間・距離）
+struct PendingSessionRow: View {
+    let info: PendingSessionInfo
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let date = info.date {
+                Text(date.formatted(.dateTime.month().day().hour().minute()))
+                    .font(.footnote)
+            } else {
+                Text("日時不明")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if let duration = info.duration, let distance = info.distance {
+                Text("\(Int(duration / 60))分 · \(String(format: "%.2f", distance / 1000))km")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 }
 
@@ -275,8 +486,7 @@ struct StatRow: View {
 struct SummaryView: View {
     @ObservedObject var workoutManager: WorkoutManager
     @Binding var isPresented: Bool
-    @StateObject private var connectivityService = WatchConnectivityService.shared
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
@@ -310,22 +520,8 @@ struct SummaryView: View {
                 .background(Color.gray.opacity(0.2))
                 .cornerRadius(8)
 
-                // 送信状態（コンパクト）
-                HStack(spacing: 4) {
-                    Image(systemName: "applewatch")
-                        .font(.caption2)
-                        .foregroundStyle(connectivityService.isReachable ? .green : .orange)
-
-                    if connectivityService.pendingTransferCount > 0 {
-                        Text("送信待ち")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("iPhoneで確認")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                // 送信状態
+                SessionTransferStatusView(sessionId: workoutManager.currentSessionId)
 
                 // 完了ボタン
                 Button {

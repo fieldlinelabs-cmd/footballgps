@@ -1289,6 +1289,8 @@ class SessionDataManager: ObservableObject {
     /// アジリティ検出は GPS ベースに移行したため、ここでは受信ログのみ記録
     func processRawMotionFile(_ srcURL: URL, sessionId: String) {
         Task.detached(priority: .utility) {
+            // srcURL は受信時に作った一時コピー。読み終わったら消す
+            defer { try? FileManager.default.removeItem(at: srcURL) }
             guard let data = try? Data(contentsOf: srcURL),
                   let samples = try? JSONDecoder().decode([RawMotionSample].self, from: data) else {
                 print("❌ rawMotion ファイル読み込み失敗: \(srcURL.lastPathComponent)")

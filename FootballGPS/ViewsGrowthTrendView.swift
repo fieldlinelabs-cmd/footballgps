@@ -387,7 +387,7 @@ private struct TrendChart: View {
             }
 
             if metric != .height {
-                ForEach(points.filter { $0.movingAverage != nil }) { point in
+                ForEach(dailyAveragePoints) { point in
                     LineMark(x: .value("日付", point.date), y: .value("移動平均", point.movingAverage ?? 0))
                         .interpolationMethod(.monotone)
                         .lineStyle(StrokeStyle(lineWidth: 2))
@@ -437,6 +437,19 @@ private struct TrendChart: View {
                 abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
             })?.id
         }
+    }
+
+    /// 平均の線は1日に1点（その日の最後の記録の時点の値）で描く。
+    /// 同じ日に数分違いの記録が並ぶと、記録ごとの平均の変化が縦線に見えてしまうため
+    private var dailyAveragePoints: [GrowthTrendEngine.TrendPoint] {
+        let calendar = Calendar.current
+        var lastOfDay: [Date: GrowthTrendEngine.TrendPoint] = [:]
+        for point in points where point.movingAverage != nil {
+            let day = calendar.startOfDay(for: point.date)
+            if let current = lastOfDay[day], current.date >= point.date { continue }
+            lastOfDay[day] = point
+        }
+        return lastOfDay.values.sorted { $0.date < $1.date }
     }
 
     /// 値の範囲に少し余白を取る。「高さ」は 0〜100% 固定

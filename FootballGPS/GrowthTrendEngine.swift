@@ -19,8 +19,9 @@ enum GrowthTrendEngine {
         case twelveMonths = 12
 
         var id: Int { rawValue }
-        var label: String { "\(rawValue)M" }
-        var longLabel: String { "過去\(rawValue)ヶ月" }
+        /// セグメントの表示。「1M」では伝わらない人がいるので日本語で書く
+        var label: String { self == .twelveMonths ? "1年" : "\(rawValue)ヶ月" }
+        var longLabel: String { self == .twelveMonths ? "過去1年" : "過去\(rawValue)ヶ月" }
 
         /// 基準日時から rawValue ヶ月前（カレンダーの月単位）
         func startDate(from reference: Date, calendar: Calendar = .current) -> Date {

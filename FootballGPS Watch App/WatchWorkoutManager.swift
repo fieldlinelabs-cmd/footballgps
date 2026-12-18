@@ -54,8 +54,9 @@ class WorkoutManager: NSObject, ObservableObject {
     private let motionManager = CMMotionManager()
     private var rawMotionSamples: [RawMotionSample] = []
 
-    // セッションIDを起動時に確定し sendDataToiPhone / transferRawMotionFile で共有する
-    private var currentSessionId: String = UUID().uuidString
+    // セッションIDを起動時に確定し sendDataToiPhone / writeAndTransferRawMotion で共有する
+    // サマリー画面で、今終えた計測の送信状態を出すためにも使う（reset() まで変わらない）
+    private(set) var currentSessionId: String = UUID().uuidString
     
     private let healthStore = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -272,35 +273,14 @@ class WorkoutManager: NSObject, ObservableObject {
         saveToSharedUserDefaults(session: sessionData.session, gpsData: sessionData.gpsData)
         print("✅ データ保存完了 - iPhoneアプリで確認してください")
         #else
-        // 実機: WatchConnectivityを使用
-        let connectivityService = WatchConnectivityService.shared
-        
-        // WatchConnectivityの初期化を待つ(最大3秒)
-        var retryCount = 0
-        let maxRetries = 6
-        
-        func attemptSend() {
-            if WCSession.default.activationState == .activated {
-                print("✅ WatchConnectivity準備完了 - データ送信")
-                connectivityService.sendSession(
-                    sessionData.session,
-                    gpsData: sessionData.gpsData
-                )
-            } else if retryCount < maxRetries {
-                retryCount += 1
-                print("⏳ WatchConnectivity初期化待機中... (\(retryCount)/\(maxRetries))")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    attemptSend()
-                }
-            } else {
-                print("❌ WatchConnectivity初期化タイムアウト - データ送信失敗")
-            }
-        }
-        
-        // 初回実行
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            attemptSend()
-        }
+        // 実機: WatchConnectivityを使用。
+        // 通信の準備ができているかに関わらず、まず送信待ちフォルダに書き出す。
+        // 準備ができていなければ、準備が終わった時に送られる（以前は3秒待って諦めていたため、
+        // 準備に失敗するとデータが消えていた）
+        WatchConnectivityService.shared.sendSession(
+            sessionData.session,
+            gpsData: sessionData.gpsData
+        )
         #endif
     }
     
@@ -458,11 +438,6 @@ class WorkoutManager: NSObject, ObservableObject {
         print("📳 加速度記録停止: \(rawMotionSamples.count) サンプル, ピーク: \(String(format: "%.2f", peakAcceleration))G")
     }
 
-    private func rawMotionTempURL(sessionId: String) -> URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return dir.appendingPathComponent("rawmotion_\(sessionId).json")
-    }
-
     private func writeAndTransferRawMotion() {
         guard !rawMotionSamples.isEmpty else {
             print("⚠️ rawMotionSamples が空のため転送をスキップ")
@@ -470,26 +445,13 @@ class WorkoutManager: NSObject, ObservableObject {
         }
         let sessionId = currentSessionId
         let samples = rawMotionSamples
-        let url = rawMotionTempURL(sessionId: sessionId)
 
         Task.detached {
-            do {
-                let encoder = JSONEncoder()
-                let data = try encoder.encode(samples)
-                try FileManager.default.createDirectory(
-                    at: url.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-                try data.write(to: url, options: .atomic)
-                print("💾 rawMotion ファイル書き込み完了: \(url.lastPathComponent)")
-                await MainActor.run {
-                    WatchConnectivityService.shared.transferRawMotionFile(
-                        sessionId: sessionId, url: url
-                    )
-                }
-            } catch {
-                print("❌ rawMotion ファイル書き込みエラー: \(error)")
+            guard let data = try? JSONEncoder().encode(samples) else {
+                print("❌ rawMotion のエンコードに失敗: \(sessionId)")
+                return
             }
+            await WatchConnectivityService.shared.sendRawMotion(sessionId: sessionId, data: data)
         }
     }
 }

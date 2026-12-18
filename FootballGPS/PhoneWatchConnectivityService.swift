@@ -143,11 +143,22 @@ extension PhoneWatchConnectivityService: WCSessionDelegate {
                 print("⚠️ rawMotion: sessionId がメタデータに含まれていません")
                 return
             }
-            // ファイルを一時パスからアジリティディレクトリへコピーしてから処理
-            let srcURL = file.fileURL
+            // trainingSession と同じく、WCSessionFile.fileURL はこのメソッドの実行中しか有効性が
+            // 保証されないため、非同期処理に渡す前に同期的に自分の一時領域へコピーする
+            let destURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("received_rawmotion_\(sessionId).json")
+            do {
+                if FileManager.default.fileExists(atPath: destURL.path) {
+                    try FileManager.default.removeItem(at: destURL)
+                }
+                try FileManager.default.copyItem(at: file.fileURL, to: destURL)
+            } catch {
+                print("❌ rawMotionファイルのコピー失敗: \(error)")
+                return
+            }
             Task { @MainActor in
                 print("📥 rawMotion ファイル受信: sessionId=\(sessionId)")
-                SessionDataManager.shared.processRawMotionFile(srcURL, sessionId: sessionId)
+                SessionDataManager.shared.processRawMotionFile(destURL, sessionId: sessionId)
             }
 
         case "calibration":
