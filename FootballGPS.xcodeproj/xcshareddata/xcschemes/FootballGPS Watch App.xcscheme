@@ -46,7 +46,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "215786B12F10F08300E3541D"
             BuildableName = "FootballGPS Watch App.app"
-            BlueprintName = "FootballGPS Watch App"
             ReferencedContainer = "container:FootballGPS.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -63,7 +62,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "215786B12F10F08300E3541D"
             BuildableName = "FootballGPS Watch App.app"
-            BlueprintName = "FootballGPS Watch App"
             ReferencedContainer = "container:FootballGPS.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
