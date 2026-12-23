@@ -130,6 +130,15 @@ struct HeartRateAnalysisTests {
         #expect(HeartRateAnalysis.halfComment(staminaDrop: 0.9, firstBPM: 150, secondBPM: 152).contains("保てました"))
     }
 
+    @Test func 一言の判定は画面に出す四捨五入した心拍で行う() {
+        // 丸める前の差は −4.6 だが、画面は「131 → 126」で5下がって見えるので、下がった側の一言にする
+        #expect(HeartRateAnalysis.halfComment(staminaDrop: 0.82, firstBPM: 130.6, secondBPM: 126.0).contains("ペースを落とした"))
+        // 少し下がっただけ（131 → 127）なら「あまり下がらない」側
+        #expect(HeartRateAnalysis.halfComment(staminaDrop: 0.82, firstBPM: 131, secondBPM: 127).contains("あまり下がらない"))
+        // 上がる側も、丸めた値で5上がって見えれば「上がっています」
+        #expect(HeartRateAnalysis.halfComment(staminaDrop: 0.9, firstBPM: 150.4, secondBPM: 154.6).contains("負荷が高まって"))
+    }
+
     @Test func 区間内に記録がなければ直前30秒以内の記録を使う() {
         let series = samples([(0, 150), (50, 170)])
         let near = HeartRateAnalysis.averageBPM(in: series, from: start.addingTimeInterval(20), to: start.addingTimeInterval(25))
