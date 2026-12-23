@@ -461,12 +461,15 @@ struct ProStyle: Identifiable {
         ProStyle(id: "box_to_box",  name: "ボックス・トゥ・ボックス", category: .mf,
                  defensiveThird: 0.30, middleThird: 0.40, attackingThird: 0.30,
                  lateralBias: 0.10, sprintTarget: 0.70, maxSpeedTarget: 0.65, heatmapSpread: 0.90),
+        // レジスタ: 最終ラインの前の低い位置にとどまり、あまり走らずに組み立てる
         ProStyle(id: "regista",     name: "レジスタ",                category: .mf,
-                 defensiveThird: 0.40, middleThird: 0.45, attackingThird: 0.15,
-                 lateralBias: 0.05, sprintTarget: 0.20, maxSpeedTarget: 0.50, heatmapSpread: 0.40),
+                 defensiveThird: 0.45, middleThird: 0.45, attackingThird: 0.10,
+                 lateralBias: 0.05, sprintTarget: 0.15, maxSpeedTarget: 0.45, heatmapSpread: 0.30),
+        // バランサー: 中盤を中心に左右へも動き、空いた場所を埋めるために適度に走る
+        // （2026-12-23 見直し。以前はサードの割合がレジスタと同じで、ほとんど1位にならなかった）
         ProStyle(id: "balancer",    name: "バランサー",              category: .mf,
-                 defensiveThird: 0.40, middleThird: 0.45, attackingThird: 0.15,
-                 lateralBias: 0.10, sprintTarget: 0.55, maxSpeedTarget: 0.60, heatmapSpread: 0.40),
+                 defensiveThird: 0.30, middleThird: 0.55, attackingThird: 0.15,
+                 lateralBias: 0.30, sprintTarget: 0.50, maxSpeedTarget: 0.60, heatmapSpread: 0.60),
         ProStyle(id: "game_maker",  name: "ゲームメーカー",          category: .mf,
                  defensiveThird: 0.15, middleThird: 0.45, attackingThird: 0.40,
                  lateralBias: 0.10, sprintTarget: 0.40, maxSpeedTarget: 0.60, heatmapSpread: 0.50),
