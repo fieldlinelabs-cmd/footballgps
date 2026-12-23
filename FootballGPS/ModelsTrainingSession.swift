@@ -185,30 +185,6 @@ struct TrainingSession: Identifiable, Codable {
         formatter.locale = Locale(identifier: "ja_JP")
         return formatter.string(from: date)
     }
-    
-    /// Firestoreとの変換用
-    var dictionary: [String: Any] {
-        var dict: [String: Any] = [
-            "id": id,
-            "userId": userId,
-            "name": name,
-            "date": date.timeIntervalSince1970, // TimeIntervalに変換
-            "duration": duration,
-            "visibility": visibility.rawValue,
-            "totalDistance": totalDistance,
-            "maxSpeed": maxSpeed,
-            "avgSpeed": avgSpeed
-        ]
-        
-        if let teamId = teamId { dict["teamId"] = teamId }
-        if let fieldId = fieldId { dict["fieldId"] = fieldId }
-        if let sprintCount = sprintCount { dict["sprintCount"] = sprintCount }
-        if let gpsDataPath = gpsDataPath { dict["gpsDataPath"] = gpsDataPath }
-        if let heartRate = heartRate { dict["heartRate"] = heartRate }
-        if let activeCalories = activeCalories { dict["activeCalories"] = activeCalories }
-
-        return dict
-    }
 }
 
 /// ユーザーが書いた振り返り（機能仕様書 §9.7）。記録に残らない条件を、すべて任意で残す。

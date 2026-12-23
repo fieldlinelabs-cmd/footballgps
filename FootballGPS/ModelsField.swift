@@ -347,25 +347,4 @@ struct Field: Identifiable, Codable {
             bottomLeft:  corner(us: -1, vs: +1)
         )
     }
-    
-    /// Firestoreとの変換用
-    var dictionary: [String: Any] {
-        [
-            "id": id,
-            "teamId": teamId,
-            "name": name,
-            "createdBy": createdBy,
-            "createdAt": createdAt.timeIntervalSince1970, // TimeIntervalに変換
-            "corners": [
-                "topLeft": ["latitude": corners.topLeft.latitude, "longitude": corners.topLeft.longitude],
-                "topRight": ["latitude": corners.topRight.latitude, "longitude": corners.topRight.longitude],
-                "bottomRight": ["latitude": corners.bottomRight.latitude, "longitude": corners.bottomRight.longitude],
-                "bottomLeft": ["latitude": corners.bottomLeft.latitude, "longitude": corners.bottomLeft.longitude]
-            ],
-            "dimensions": [
-                "length": dimensions.length,
-                "width": dimensions.width
-            ]
-        ]
-    }
 }

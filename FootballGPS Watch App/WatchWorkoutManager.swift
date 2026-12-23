@@ -322,14 +322,13 @@ class WorkoutManager: NSObject, ObservableObject {
     func getSessionData() -> (session: TrainingSession, gpsData: GPSData)? {
         guard let startDate = startDate else { return nil }
         
-        // TODO: 実際のuserIdを取得（Firebase Authから）
-        let userId = "temp_user_id"
-        
         let avgSpeed = distance > 0 ? distance / elapsedTime : 0
         
         let session = TrainingSession(
             id: currentSessionId,
-            userId: userId,
+            // userId は保存されるだけで使われていない（記録は端末の中だけで扱う）。
+            // 過去の記録とそろえるため、固定の値のままにする
+            userId: "temp_user_id",
             date: startDate,
             duration: elapsedTime,
             totalDistance: distance,
