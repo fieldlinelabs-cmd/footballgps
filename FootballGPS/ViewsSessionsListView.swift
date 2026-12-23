@@ -237,9 +237,12 @@ struct SessionRow: View {
         VStack(alignment: .leading, spacing: 8) {
             // セッション名と時間
             HStack {
+                // バッジと時刻と並ぶので、長い名前（ドリルに分けた記録など）は折り返さずに少し小さくする
                 Text(session.name)
                     .font(.headline)
                     .foregroundStyle(isExcluded ? .secondary : .primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
 
                 if session.duration < 300 {
                     Text("集計対象外")
