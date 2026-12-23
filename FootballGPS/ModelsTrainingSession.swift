@@ -451,12 +451,15 @@ struct ProStyle: Identifiable {
                  defensiveThird: 0.05, middleThird: 0.15, attackingThird: 0.80,
                  lateralBias: 0.00, sprintTarget: 0.20, maxSpeedTarget: 0.55, heatmapSpread: 0.20),
         // MARK: WG
+        // クラシック: 前線の外に張り、スピードで縦に突破する
+        // 現代型: 中に入ったり守備に戻ったりして、広い範囲で働く
+        // （2026-12-23 見直し。以前はサードの割合が同じで、前に張っていた記録も数値の差で現代型になっていた）
         ProStyle(id: "winger_classic", name: "ウインガー（クラシック）", category: .wg,
-                 defensiveThird: 0.10, middleThird: 0.30, attackingThird: 0.60,
-                 lateralBias: 0.85, sprintTarget: 0.75, maxSpeedTarget: 0.90, heatmapSpread: 0.40),
+                 defensiveThird: 0.05, middleThird: 0.20, attackingThird: 0.75,
+                 lateralBias: 0.90, sprintTarget: 0.75, maxSpeedTarget: 0.90, heatmapSpread: 0.40),
         ProStyle(id: "winger_modern", name: "ウインガー（現代型）",     category: .wg,
-                 defensiveThird: 0.10, middleThird: 0.30, attackingThird: 0.60,
-                 lateralBias: 0.70, sprintTarget: 0.50, maxSpeedTarget: 0.75, heatmapSpread: 0.50),
+                 defensiveThird: 0.20, middleThird: 0.40, attackingThird: 0.40,
+                 lateralBias: 0.55, sprintTarget: 0.55, maxSpeedTarget: 0.75, heatmapSpread: 0.50),
         // MARK: MF
         ProStyle(id: "box_to_box",  name: "ボックス・トゥ・ボックス", category: .mf,
                  defensiveThird: 0.30, middleThird: 0.40, attackingThird: 0.30,
