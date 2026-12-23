@@ -103,7 +103,7 @@ struct PositionEstimationTests {
         SessionDataManager.computeStyleSync(
             gpsData: data, field: field, orientation: CourtOrientation(isFlipped: false),
             position: position, positionSource: source,
-            sprintCount: 5, agilityTurnCount: 10, maxSpeed: 6
+            sprintCount: 5, duration: 45 * 60, maxSpeed: 6
         )
     }
 
@@ -119,6 +119,26 @@ struct PositionEstimationTests {
         let data = gpsData(fx: 0.4...0.6, fy: 0.2...0.8)
         let result = try #require(diagnosis(data, position: .wb, source: source))
         #expect([.sb, .wg].contains(result.position.category))
+    }
+
+    @Test func タイプの判定はスプリントを45分あたりに直して比べる() throws {
+        // 15分で5回と45分で15回は同じペースなので、同じ結果になる
+        let data = gpsData(fx: 0.4...0.6, fy: 0.2...0.8)
+        func run(_ sprints: Int, _ minutes: Double) -> [String: Double]? {
+            SessionDataManager.computeStyleSync(
+                gpsData: data, field: field, orientation: CourtOrientation(isFlipped: false),
+                position: .mf, positionSource: .manual,
+                sprintCount: sprints, duration: minutes * 60, maxSpeed: 6
+            ).map { Dictionary(uniqueKeysWithValues: $0.typeResults.map { ($0.style.id, $0.syncRate) }) }
+        }
+        let short = try #require(run(5, 15))
+        let long = try #require(run(15, 45))
+        for (id, rate) in short {
+            #expect(abs(rate - (long[id] ?? -1)) < 0.0001)
+        }
+        // 同じ45分でスプリントが多いほど、スプリントの目標が高いボックス・トゥ・ボックスが上に来る
+        let many = try #require(run(10, 45)), few = try #require(run(0, 45))
+        #expect((many["box_to_box"] ?? 0) > (few["box_to_box"] ?? 0))
     }
 
     @Test func 手動のGKは診断しない() {

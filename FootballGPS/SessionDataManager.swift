@@ -379,7 +379,8 @@ class SessionDataManager: ObservableObject {
 
     /// プロスタイルを2段階で診断する
     /// - ステップ1: ヒートマップの空間類似度のみでポジション（カテゴリ）を判定
-    /// - ステップ2: 判定済みポジション内のスタイルを、スタッツ類似度50% + サード滞在比率50%でタイプ判定
+    /// - ステップ2: 判定済みポジション内のスタイルを、スタッツ類似度50% + サード滞在比率50%でタイプ判定。
+    ///   スタッツはスプリント（45分あたり）と最高速度。アジリティは使わない（技術実装仕様書 §18、2026-12-23）
     /// セッションに設定したポジションで、ステップ1の候補を絞る（docs/統計推移仕様書.md §5.6）。GK の手動設定は nil
     static func computeStyleSync(
         gpsData: GPSData,
@@ -388,7 +389,7 @@ class SessionDataManager: ObservableObject {
         position sessionPosition: PlayingPosition?,
         positionSource: PositionSource?,
         sprintCount: Int,
-        agilityTurnCount: Int?,
+        duration: TimeInterval,
         maxSpeed: Double
     ) -> StyleSyncDiagnosis? {
         guard !gpsData.points.isEmpty else { return nil }
@@ -396,8 +397,10 @@ class SessionDataManager: ObservableObject {
         guard candidates?.isEmpty != true else { return nil }
 
         let userGrid    = computeHeatmapGrid(gpsData: gpsData, field: field, orientation: orientation)
-        let userSprint  = min(Double(sprintCount) / 30.0, 1.0)
-        let userAgility = agilityTurnCount.map { min(Double($0) / 50.0, 1.0) }
+        // スプリントは記録の長さに関係なく比べられるよう45分あたりに直す（レーダーと同じ換算）。
+        // 基準の15回/45分は、以前の基準（1試合30回）を45分あたりにした値
+        let halves      = max(duration / 60.0, 1.0) / 45.0
+        let userSprint  = min(Double(sprintCount) / halves / ProStyle.sprintsPer45Full, 1.0)
         let userSpeed   = min(maxSpeed / 8.0, 1.0)
         let userThirds  = computeThirdRatios(gpsData: gpsData, field: field, orientation: orientation)
 
@@ -416,9 +419,8 @@ class SessionDataManager: ObservableObject {
             .filter { $0.category == topCategory.key }
             .map { style -> StyleSyncResult in
                 let sprintScore  = max(0.0, 1.0 - abs(userSprint  - style.sprintTarget)  * 2)
-                let agilityScore = userAgility.map { max(0.0, 1.0 - abs($0 - style.agilityTarget) * 2) } ?? 0.5
                 let speedScore   = max(0.0, 1.0 - abs(userSpeed   - style.maxSpeedTarget) * 2)
-                let statsSim     = (sprintScore + agilityScore + speedScore) / 3.0
+                let statsSim     = (sprintScore + speedScore) / 2.0
 
                 let defScore = max(0.0, 1.0 - abs(userThirds.defensive / 100.0 - style.defensiveThird) * 2)
                 let midScore = max(0.0, 1.0 - abs(userThirds.middle    / 100.0 - style.middleThird)    * 2)

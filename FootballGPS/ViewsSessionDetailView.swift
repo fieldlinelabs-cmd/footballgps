@@ -153,7 +153,7 @@ struct SessionDetailView: View {
             position: displaySession.position,
             positionSource: displaySession.positionSource,
             sprintCount: sprintSegments.isEmpty ? (displaySession.sprintCount ?? 0) : sprintSegments.count,
-            agilityTurnCount: displaySession.agilityTurnCount,
+            duration: displaySession.duration,
             maxSpeed: displaySession.maxSpeed
         )
     }

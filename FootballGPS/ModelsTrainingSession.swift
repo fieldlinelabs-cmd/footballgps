@@ -433,69 +433,60 @@ struct ProStyle: Identifiable {
     let attackingThird: Double  // 攻撃サード目標比率 (0-1)
     let lateralBias:    Double  // 理想ヒートマップのアウトサイド質量比率 (0=完全に中央, 1=完全にアウトサイド)
     var defensiveLateralBias: Double? = nil  // 守備サードだけ lateralBias と変えるスタイルの比率（偽サイドバック）
-    let sprintTarget:   Double  // スプリント目標 (0-1, 基準30回)
-    let agilityTarget:  Double  // アジリティ目標 (0-1, 基準50回)
+    let sprintTarget:   Double  // スプリント目標 (0-1, 基準は sprintsPer45Full)
     let maxSpeedTarget: Double  // 最高速度目標 (0-1, 基準8m/s)
     let heatmapSpread:  Double  // 0=密集, 1=広域
+
+    /// スプリント目標の 1.0 に当たる回数（45分あたり）。以前の基準（1試合30回）を45分あたりにした値。
+    /// アジリティ（方向転換の回数）は、アプリの数え方では45分あたり100回を超えるのが普通で、
+    /// 基準を決める根拠がないため、タイプの判定に使わない（技術実装仕様書 §18、2026-12-23）
+    static let sprintsPer45Full = 15.0
 
     static let all: [ProStyle] = [
         // MARK: FW
         ProStyle(id: "striker",     name: "ストライカー",    category: .fw,
                  defensiveThird: 0.05, middleThird: 0.20, attackingThird: 0.75,
-                 lateralBias: 0.10, sprintTarget: 0.70, agilityTarget: 0.40,
-                 maxSpeedTarget: 0.88, heatmapSpread: 0.45),
+                 lateralBias: 0.10, sprintTarget: 0.70, maxSpeedTarget: 0.88, heatmapSpread: 0.45),
         ProStyle(id: "target_man",  name: "ターゲットマン",  category: .fw,
                  defensiveThird: 0.05, middleThird: 0.15, attackingThird: 0.80,
-                 lateralBias: 0.00, sprintTarget: 0.20, agilityTarget: 0.60,
-                 maxSpeedTarget: 0.55, heatmapSpread: 0.20),
+                 lateralBias: 0.00, sprintTarget: 0.20, maxSpeedTarget: 0.55, heatmapSpread: 0.20),
         // MARK: WG
         ProStyle(id: "winger_classic", name: "ウインガー（クラシック）", category: .wg,
                  defensiveThird: 0.10, middleThird: 0.30, attackingThird: 0.60,
-                 lateralBias: 0.85, sprintTarget: 0.75, agilityTarget: 0.35,
-                 maxSpeedTarget: 0.90, heatmapSpread: 0.40),
+                 lateralBias: 0.85, sprintTarget: 0.75, maxSpeedTarget: 0.90, heatmapSpread: 0.40),
         ProStyle(id: "winger_modern", name: "ウインガー（現代型）",     category: .wg,
                  defensiveThird: 0.10, middleThird: 0.30, attackingThird: 0.60,
-                 lateralBias: 0.70, sprintTarget: 0.50, agilityTarget: 0.70,
-                 maxSpeedTarget: 0.75, heatmapSpread: 0.50),
+                 lateralBias: 0.70, sprintTarget: 0.50, maxSpeedTarget: 0.75, heatmapSpread: 0.50),
         // MARK: MF
         ProStyle(id: "box_to_box",  name: "ボックス・トゥ・ボックス", category: .mf,
                  defensiveThird: 0.30, middleThird: 0.40, attackingThird: 0.30,
-                 lateralBias: 0.10, sprintTarget: 0.70, agilityTarget: 0.50,
-                 maxSpeedTarget: 0.65, heatmapSpread: 0.90),
+                 lateralBias: 0.10, sprintTarget: 0.70, maxSpeedTarget: 0.65, heatmapSpread: 0.90),
         ProStyle(id: "regista",     name: "レジスタ",                category: .mf,
                  defensiveThird: 0.40, middleThird: 0.45, attackingThird: 0.15,
-                 lateralBias: 0.05, sprintTarget: 0.20, agilityTarget: 0.40,
-                 maxSpeedTarget: 0.50, heatmapSpread: 0.40),
+                 lateralBias: 0.05, sprintTarget: 0.20, maxSpeedTarget: 0.50, heatmapSpread: 0.40),
         ProStyle(id: "balancer",    name: "バランサー",              category: .mf,
                  defensiveThird: 0.40, middleThird: 0.45, attackingThird: 0.15,
-                 lateralBias: 0.10, sprintTarget: 0.55, agilityTarget: 0.45,
-                 maxSpeedTarget: 0.60, heatmapSpread: 0.40),
+                 lateralBias: 0.10, sprintTarget: 0.55, maxSpeedTarget: 0.60, heatmapSpread: 0.40),
         ProStyle(id: "game_maker",  name: "ゲームメーカー",          category: .mf,
                  defensiveThird: 0.15, middleThird: 0.45, attackingThird: 0.40,
-                 lateralBias: 0.10, sprintTarget: 0.40, agilityTarget: 0.65,
-                 maxSpeedTarget: 0.60, heatmapSpread: 0.50),
+                 lateralBias: 0.10, sprintTarget: 0.40, maxSpeedTarget: 0.60, heatmapSpread: 0.50),
         // MARK: CB
         ProStyle(id: "libero",      name: "リベロ型",      category: .cb,
                  defensiveThird: 0.65, middleThird: 0.25, attackingThird: 0.10,
-                 lateralBias: 0.05, sprintTarget: 0.40, agilityTarget: 0.45,
-                 maxSpeedTarget: 0.55, heatmapSpread: 0.70),
+                 lateralBias: 0.05, sprintTarget: 0.40, maxSpeedTarget: 0.55, heatmapSpread: 0.70),
         ProStyle(id: "stopper",     name: "ストッパー型",  category: .cb,
                  defensiveThird: 0.75, middleThird: 0.20, attackingThird: 0.05,
-                 lateralBias: 0.05, sprintTarget: 0.20, agilityTarget: 0.70,
-                 maxSpeedTarget: 0.50, heatmapSpread: 0.25),
+                 lateralBias: 0.05, sprintTarget: 0.20, maxSpeedTarget: 0.50, heatmapSpread: 0.25),
         // MARK: SB
         ProStyle(id: "lateral",     name: "ラテラル",          category: .sb,
                  defensiveThird: 0.35, middleThird: 0.35, attackingThird: 0.30,
-                 lateralBias: 0.80, sprintTarget: 0.70, agilityTarget: 0.50,
-                 maxSpeedTarget: 0.75, heatmapSpread: 0.55),
+                 lateralBias: 0.80, sprintTarget: 0.70, maxSpeedTarget: 0.75, heatmapSpread: 0.55),
         ProStyle(id: "false_sb",    name: "偽サイドバック",    category: .sb,
                  defensiveThird: 0.40, middleThird: 0.45, attackingThird: 0.15,
-                 lateralBias: 0.50, defensiveLateralBias: 0.80, sprintTarget: 0.50, agilityTarget: 0.65,
-                 maxSpeedTarget: 0.60, heatmapSpread: 0.55),
+                 lateralBias: 0.50, defensiveLateralBias: 0.80, sprintTarget: 0.50, maxSpeedTarget: 0.60, heatmapSpread: 0.55),
         ProStyle(id: "solid_sb",    name: "堅実型サイドバック", category: .sb,
                  defensiveThird: 0.55, middleThird: 0.35, attackingThird: 0.10,
-                 lateralBias: 0.80, sprintTarget: 0.30, agilityTarget: 0.45,
-                 maxSpeedTarget: 0.55, heatmapSpread: 0.40),
+                 lateralBias: 0.80, sprintTarget: 0.30, maxSpeedTarget: 0.55, heatmapSpread: 0.40),
     ]
 }
 
