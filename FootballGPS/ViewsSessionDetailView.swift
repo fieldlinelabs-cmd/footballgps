@@ -1781,7 +1781,7 @@ struct RadarChartView: View {
     private let axisDetails: [AxisDetail] = [
         AxisDetail(
             maxLabel: "6,850m",
-            maxFull: "45分で6,850m（キミッヒ選手が1試合で13.73km）",
+            maxFull: "45分で6,850m（欧州トップリーグの選手が1試合で13.73km）",
             description: "プレー中に走った距離を、45分あたりに換算した値。どれだけ動き続けられるかを示します。"
         ),
         AxisDetail(
@@ -1791,12 +1791,12 @@ struct RadarChartView: View {
         ),
         AxisDetail(
             maxLabel: "33回",
-            maxFull: "45分で33回（Jリーグ 前田大然選手が1試合で66回）",
+            maxFull: "45分で33回（Jリーグの選手が1試合で66回。2021年、時速24km以上）",
             description: "年齢・性別ごとのスプリントの基準（16〜39歳は男子 時速25km、女子 時速23km）以上で1秒以上走った回数を、45分あたりに換算した値。全力のダッシュを何回できるかを示します。"
         ),
         AxisDetail(
             maxLabel: "37.4km/h",
-            maxFull: "時速37.4km（プレミアリーグ公式記録 ファン・デ・フェン選手）",
+            maxFull: "時速37.4km（プレミアリーグの公式最高記録。2024年）",
             description: "セッション中にGPSで記録した最高速度。Apple Watchは約1秒ごとに位置を測るため、実際より低めに出ることがあります。"
         ),
     ]
