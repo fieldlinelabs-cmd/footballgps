@@ -302,7 +302,9 @@ struct SessionRow: View {
         var badges = [
             StatBadge(icon: "clock.fill", value: formatDuration(session.duration), color: .blue),
             StatBadge(icon: "figure.walk", value: formatDistance(session.totalDistance), color: .green),
-            StatBadge(icon: "speedometer", value: String(format: "%.1f km/h", session.maxSpeed * 3.6), color: .orange)
+            // GPSの精度が低い記録の最高速度は参考値なので灰色にする（統計推移仕様書 §10.1）
+            StatBadge(icon: "speedometer", value: String(format: "%.1f km/h", session.maxSpeed * 3.6), color: .orange,
+                      isReferenceOnly: session.isLowGPSAccuracy)
         ]
         // 平均心拍（技術実装仕様書 §25.4）
         if let bpm = session.heartRate, bpm > 0 {
@@ -346,18 +348,23 @@ struct StatBadge: View {
     let icon: String
     let value: String
     let color: Color
-    
+    /// 参考値（GPSの精度が低い記録の最高速度など）。アイコンと数字を灰色にする
+    var isReferenceOnly = false
+
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.caption2)
-                .foregroundStyle(color)
-            
+                .foregroundStyle(isReferenceOnly ? .secondary : color)
+
             Text(value)
                 .font(.caption)
                 .fontWeight(.medium)
+                .foregroundStyle(isReferenceOnly ? .secondary : .primary)
                 .lineLimit(1)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(isReferenceOnly ? "参考値（GPSの精度が低い記録）" : "")
     }
 }
 
