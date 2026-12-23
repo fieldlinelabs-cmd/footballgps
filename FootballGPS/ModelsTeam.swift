@@ -63,19 +63,6 @@ struct Team: Identifiable, Codable {
         let characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // 紛らわしい文字を除外
         return String((0..<6).map { _ in characters.randomElement()! })
     }
-    
-    /// Firestoreとの変換用
-    var dictionary: [String: Any] {
-        [
-            "id": id,
-            "name": name,
-            "inviteCode": inviteCode,
-            "createdBy": createdBy,
-            "createdAt": createdAt.timeIntervalSince1970, // TimeIntervalに変換
-            "adminUserIds": adminUserIds,
-            "memberUserIds": memberUserIds
-        ]
-    }
 }
 
 /// 性別
@@ -108,7 +95,7 @@ enum PlayerCategory: String, Codable, CaseIterable {
 
 /// ユーザープロフィール
 struct UserProfile: Identifiable, Codable {
-    let id: String // Firebase Auth UID
+    let id: String
     var displayName: String
     var email: String?
     var teamIds: [String]
@@ -148,27 +135,5 @@ struct UserProfile: Identifiable, Codable {
         self.playerCategory = playerCategory
         self.teamName = teamName
         self.teamEmblemImageData = teamEmblemImageData
-    }
-
-    /// Firestoreとの変換用
-    var dictionary: [String: Any] {
-        var dict: [String: Any] = [
-            "id": id,
-            "displayName": displayName,
-            "teamIds": teamIds,
-            "createdAt": createdAt.timeIntervalSince1970 // TimeIntervalに変換
-        ]
-        
-        if let email = email {
-            dict["email"] = email
-        }
-        if let birthDate = birthDate {
-            dict["birthDate"] = birthDate.timeIntervalSince1970
-        }
-        if let gender = gender {
-            dict["gender"] = gender.rawValue
-        }
-        
-        return dict
     }
 }
