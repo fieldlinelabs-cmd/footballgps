@@ -276,47 +276,41 @@ struct SessionRow: View {
                     .foregroundStyle(.secondary)
             }
             
-            // 統計サマリー
-            HStack(spacing: 20) {
-                StatBadge(
-                    icon: "clock.fill",
-                    value: formatDuration(session.duration),
-                    color: .blue
-                )
-
-                StatBadge(
-                    icon: "figure.walk",
-                    value: formatDistance(session.totalDistance),
-                    color: .green
-                )
-
-                StatBadge(
-                    icon: "speedometer",
-                    value: String(format: "%.1f km/h", session.maxSpeed * 3.6),
-                    color: .orange
-                )
-
-                // 平均心拍（技術実装仕様書 §25.4）
-                if let bpm = session.heartRate, bpm > 0 {
-                    StatBadge(
-                        icon: "heart.fill",
-                        value: String(format: "%.0f bpm", bpm),
-                        color: .red
-                    )
-                }
-
-                if let kcal = session.activeCalories, kcal > 0 {
-                    StatBadge(
-                        icon: "flame.fill",
-                        value: String(format: "%.0f kcal", kcal),
-                        color: .orange
-                    )
+            // 統計サマリー。1行に収まらない時は、値の途中で折り返さずに2行に分ける
+            let badges = statBadges
+            ViewThatFits(in: .horizontal) {
+                badgeRow(badges)
+                VStack(alignment: .leading, spacing: 6) {
+                    badgeRow(Array(badges.prefix(3)))
+                    badgeRow(Array(badges.dropFirst(3)))
                 }
             }
         }
         .padding(.vertical, 4)
     }
-    
+
+    private func badgeRow(_ badges: [StatBadge]) -> some View {
+        HStack(spacing: 14) {
+            ForEach(badges, id: \.icon) { $0 }
+        }
+    }
+
+    private var statBadges: [StatBadge] {
+        var badges = [
+            StatBadge(icon: "clock.fill", value: formatDuration(session.duration), color: .blue),
+            StatBadge(icon: "figure.walk", value: formatDistance(session.totalDistance), color: .green),
+            StatBadge(icon: "speedometer", value: String(format: "%.1f km/h", session.maxSpeed * 3.6), color: .orange)
+        ]
+        // 平均心拍（技術実装仕様書 §25.4）
+        if let bpm = session.heartRate, bpm > 0 {
+            badges.append(StatBadge(icon: "heart.fill", value: String(format: "%.0f bpm", bpm), color: .red))
+        }
+        if let kcal = session.activeCalories, kcal > 0 {
+            badges.append(StatBadge(icon: "flame.fill", value: String(format: "%.0f kcal", kcal), color: .orange))
+        }
+        return badges
+    }
+
     private func formatTime(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.timeStyle = .short
@@ -359,6 +353,7 @@ struct StatBadge: View {
             Text(value)
                 .font(.caption)
                 .fontWeight(.medium)
+                .lineLimit(1)
         }
     }
 }
