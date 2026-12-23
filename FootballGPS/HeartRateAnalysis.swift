@@ -176,10 +176,12 @@ enum HeartRateAnalysis {
 
     /// 走行量の変化と心拍の変化を組み合わせた一言（§25.8）
     static func halfComment(staminaDrop: Double, firstBPM: Double, secondBPM: Double) -> String {
-        let delta = secondBPM - firstBPM
+        // 画面には四捨五入した値（「前半 131 bpm → 後半 126 bpm」）を並べるので、判定も同じ値で行う。
+        // 丸める前の値で判定すると、130.6→126.0 のように表示では5下がっているのに「下がっていない」になる
+        let delta = secondBPM.rounded() - firstBPM.rounded()
         if staminaDrop < staminaKeptRatio {
             return delta > -halfChangeBPM
-                ? "後半は心拍が高いままなのに走る量が落ちました。疲れがたまっていた可能性があります"
+                ? "後半は心拍があまり下がらないのに、走る量が落ちました。疲れがたまっていた可能性があります"
                 : "後半は心拍も走る量も下がりました。ペースを落としたか、プレーが落ち着いた時間が多かったようです"
         }
         return delta >= halfChangeBPM
