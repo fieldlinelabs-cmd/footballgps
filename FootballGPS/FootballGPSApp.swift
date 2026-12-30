@@ -19,8 +19,13 @@ struct FootballGPSApp: App {
         // 13歳未満と分かっている利用者の広告に子ども向けのタグを付ける。最初の広告の要求より前に設定する（広告仕様書 §10.3）
         AdConfiguration.applyAudienceSettings()
 
+        // 広告SDKが端末の位置情報からおおまかな位置を集めないようにする（SDK 13.12.0 から既定でオン）。
+        // フィールドの登録で位置情報の許可をもらうが、GPSの位置は端末の外に出さない方針のため。
+        // 広告SDKのおおまかな位置はIPアドレスからの推定だけになる（docs/App Storeプライバシー表示.md）
+        MobileAds.shared.requestConfiguration.coarseLocationCollectionEnabled = false
+
         // 広告SDKの初期化
-        GADMobileAds.sharedInstance().start(completionHandler: nil)
+        MobileAds.shared.start(completionHandler: nil)
 
         // 配布元（App Store・TestFlight・Xcode）を判定し、本番とテストのどちらの広告を使うか決める（広告仕様書 §10.2）
         Task { await AdConfiguration.resolveEnvironment() }
@@ -29,7 +34,7 @@ struct FootballGPSApp: App {
         // 標準で常にテストモード）。初回の広告リクエスト時にXcodeコンソールへ実機のデバイスIDが
         // 出力されるので、実機でテストしたくなったらそのIDをここに追加する。
         #if DEBUG
-        GADMobileAds.sharedInstance().requestConfiguration.testDeviceIdentifiers = [
+        MobileAds.shared.requestConfiguration.testDeviceIdentifiers = [
             // "ここにXcodeコンソールに出力された実機のデバイスIDを追加",
         ]
         #endif

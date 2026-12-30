@@ -3,7 +3,7 @@
 //  FootballGPS
 //
 //  Sessions一覧に挟むネイティブ広告のカード（docs/広告仕様書.md §4.1①）。
-//  ネイティブ広告はUIKitのGADNativeAdViewで組み立てる決まりのため、SwiftUIからはラップして使う。
+//  ネイティブ広告はUIKitのNativeAdViewで組み立てる決まりのため、SwiftUIからはラップして使う。
 //  大きな画像・動画は出さず、アイコン・見出し・説明文・ボタンだけの小さなカードにして一覧になじませる。
 //  「広告」ラベルとAdChoicesマークは必須。AdChoicesマークはadChoicesViewを指定せず、SDKが右上に自動で付ける
 //  （独自のadChoicesViewはアカウントマネージャーへの申請が必要な機能のため使わない）。
@@ -15,10 +15,10 @@ import SwiftUI
 import UIKit
 
 struct NativeAdCardView: UIViewRepresentable {
-    let nativeAd: GADNativeAd
+    let nativeAd: NativeAd
 
-    func makeUIView(context: Context) -> GADNativeAdView {
-        let adView = GADNativeAdView()
+    func makeUIView(context: Context) -> NativeAdView {
+        let adView = NativeAdView()
 
         let iconView = UIImageView()
         iconView.contentMode = .scaleAspectFill
@@ -84,7 +84,7 @@ struct NativeAdCardView: UIViewRepresentable {
         return adView
     }
 
-    func updateUIView(_ adView: GADNativeAdView, context: Context) {
+    func updateUIView(_ adView: NativeAdView, context: Context) {
         guard adView.nativeAd !== nativeAd else { return }
 
         (adView.headlineView as? UILabel)?.text = nativeAd.headline

@@ -23,7 +23,7 @@ final class RewardedAdManager: NSObject, ObservableObject {
     /// 事前ロード完了しているか（UIの状態表示用）
     @Published private(set) var isAdReady = false
 
-    private var rewardedAd: GADRewardedAd?
+    private var rewardedAd: RewardedAd?
     private var loadTask: Task<Void, Never>?
     private var presentationDelegate: RewardedAdPresentationDelegate?
 
@@ -47,7 +47,7 @@ final class RewardedAdManager: NSObject, ObservableObject {
 
     private func load() async {
         do {
-            rewardedAd = try await GADRewardedAd.load(withAdUnitID: adUnitID, request: GADRequest())
+            rewardedAd = try await RewardedAd.load(with: adUnitID, request: Request())
             isAdReady = true
             print("🎬 リワード広告 読み込み成功")
         } catch {
@@ -59,7 +59,7 @@ final class RewardedAdManager: NSObject, ObservableObject {
     }
 
     /// 広告を表示し、視聴完了まで待つ（§20.6 手順3〜4）。
-    /// `ticketId` は `GADServerSideVerificationOptions.customRewardString` としてAdMobに渡され、
+    /// `ticketId` は `ServerSideVerificationOptions.customRewardString` としてAdMobに渡され、
     /// AdMobのSSV通知でサーバー側（`ad-reward-callback`）に転送される。
     func presentAndWaitForReward(
         ticketId: String,
@@ -72,8 +72,8 @@ final class RewardedAdManager: NSObject, ObservableObject {
             return .noFill
         }
 
-        let options = GADServerSideVerificationOptions()
-        options.customRewardString = ticketId
+        let options = ServerSideVerificationOptions()
+        options.customRewardText = ticketId
         ad.serverSideVerificationOptions = options
 
         // 表示後は再利用できないため参照を外し、次回のために早めに再ロードしておく
@@ -90,7 +90,7 @@ final class RewardedAdManager: NSObject, ObservableObject {
             )
             presentationDelegate = delegate
             ad.fullScreenContentDelegate = delegate
-            ad.present(fromRootViewController: viewController) {
+            ad.present(from: viewController) {
                 didEarnReward = true
             }
         }
@@ -105,18 +105,18 @@ final class RewardedAdManager: NSObject, ObservableObject {
 }
 
 /// 広告のフルスクリーン表示イベントを、Swift Concurrencyの継続に橋渡しするだけの薄いdelegate
-private final class RewardedAdPresentationDelegate: NSObject, GADFullScreenContentDelegate {
+private final class RewardedAdPresentationDelegate: NSObject, FullScreenContentDelegate {
     private let onDismissOrFail: () -> Void
 
     init(onDismissOrFail: @escaping () -> Void) {
         self.onDismissOrFail = onDismissOrFail
     }
 
-    func adDidDismissFullScreenContent(_ ad: any GADFullScreenPresentingAd) {
+    func adDidDismissFullScreenContent(_ ad: any FullScreenPresentingAd) {
         onDismissOrFail()
     }
 
-    func ad(_ ad: any GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+    func ad(_ ad: any FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         onDismissOrFail()
     }
 }

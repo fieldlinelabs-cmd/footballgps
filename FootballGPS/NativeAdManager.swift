@@ -19,17 +19,17 @@ final class NativeAdManager: NSObject, ObservableObject {
     // nil の間（本番ID未設定・配布元の判定中）は何もしない
     private var adUnitID: String? { AdConfiguration.adUnitID(for: .native) }
 
-    // 1回のリクエストで受け取れる広告数の上限（GADMultipleAdsAdLoaderOptions）
+    // 1回のリクエストで受け取れる広告数の上限（MultipleAdsAdLoaderOptions）
     private let maxAds = 5
     // 読み込んだネイティブ広告は1時間で期限切れになるため、それより古ければ読み直す
     private let adLifetime: TimeInterval = 60 * 60
 
     /// 一覧に表示できる広告（挟む位置の順に使う）
-    @Published private(set) var ads: [GADNativeAd] = []
+    @Published private(set) var ads: [NativeAd] = []
 
-    private var adLoader: GADAdLoader?
-    private var loaderDelegate: NativeAdLoaderDelegate?
-    private var receivedAds: [GADNativeAd] = []
+    private var adLoader: AdLoader?
+    private var loaderDelegate: NativeAdLoaderBridge?
+    private var receivedAds: [NativeAd] = []
     private var loadedAt: Date?
 
     /// 一覧の表示時に呼ぶ。広告を挟む位置の数（`slotCount`）に足りないか、期限切れなら読み込む
@@ -39,15 +39,15 @@ final class NativeAdManager: NSObject, ObservableObject {
         let isFresh = loadedAt.map { Date().timeIntervalSince($0) < adLifetime } ?? false
         if isFresh && ads.count >= wanted { return }
 
-        let options = GADMultipleAdsAdLoaderOptions()
+        let options = MultipleAdsAdLoaderOptions()
         options.numberOfAds = wanted
-        let loader = GADAdLoader(
+        let loader = AdLoader(
             adUnitID: adUnitID,
             rootViewController: UIViewController.currentForPresentation,
             adTypes: [.native],
             options: [options]
         )
-        let delegate = NativeAdLoaderDelegate(
+        let delegate = NativeAdLoaderBridge(
             onReceive: { [weak self] nativeAd in
                 self?.receivedAds.append(nativeAd)
             },
@@ -71,18 +71,18 @@ final class NativeAdManager: NSObject, ObservableObject {
         loaderDelegate = delegate
         adLoader = loader
         receivedAds = []
-        loader.load(GADRequest())
+        loader.load(Request())
     }
 }
 
 /// 広告読み込みのイベントをクロージャに橋渡しするだけの薄いdelegate
-private final class NativeAdLoaderDelegate: NSObject, GADNativeAdLoaderDelegate {
-    private let onReceive: (GADNativeAd) -> Void
+private final class NativeAdLoaderBridge: NSObject, NativeAdLoaderDelegate {
+    private let onReceive: (NativeAd) -> Void
     private let onFail: (Error) -> Void
     private let onFinish: () -> Void
 
     init(
-        onReceive: @escaping (GADNativeAd) -> Void,
+        onReceive: @escaping (NativeAd) -> Void,
         onFail: @escaping (Error) -> Void,
         onFinish: @escaping () -> Void
     ) {
@@ -91,15 +91,15 @@ private final class NativeAdLoaderDelegate: NSObject, GADNativeAdLoaderDelegate 
         self.onFinish = onFinish
     }
 
-    func adLoader(_ adLoader: GADAdLoader, didReceive nativeAd: GADNativeAd) {
+    func adLoader(_ adLoader: AdLoader, didReceive nativeAd: NativeAd) {
         onReceive(nativeAd)
     }
 
-    func adLoader(_ adLoader: GADAdLoader, didFailToReceiveAdWithError error: Error) {
+    func adLoader(_ adLoader: AdLoader, didFailToReceiveAdWithError error: Error) {
         onFail(error)
     }
 
-    func adLoaderDidFinishLoading(_ adLoader: GADAdLoader) {
+    func adLoaderDidFinishLoading(_ adLoader: AdLoader) {
         onFinish()
     }
 }
