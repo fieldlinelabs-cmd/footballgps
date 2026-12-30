@@ -238,7 +238,9 @@ struct DrillSplitManualEditView: View {
                     .frame(width: 2)
                     .offset(x: width * fraction(currentTime) - 1)
             }
-            .frame(height: geometry.size.height)
+            // 幅を全体に固定してから切り抜く。固定しないと ZStack の幅が最長区間の帯の幅になり、
+            // offset でずらした帯・区切り線・再生位置線とタップ範囲がその外で切れてしまう
+            .frame(width: width, height: geometry.size.height, alignment: .leading)
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .contentShape(Rectangle())
             .gesture(
