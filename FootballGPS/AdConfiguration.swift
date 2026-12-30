@@ -24,12 +24,12 @@ enum AdUnit: CaseIterable {
         }
     }
 
-    /// 本番ID。AdMobで広告ユニットを作成したらここに入れる（docs/公開準備.md §2）。
-    /// nil の間は、App Store版では広告を出さない
+    /// 本番ID（2026-12-30にAdMobで作成）。App Store版だけで使う（TestFlight・Xcodeはテスト用ID、§10.2）。
+    /// nil にすると、App Store版では広告を出さない
     var productionID: String? {
         switch self {
-        case .native: return nil
-        case .interstitial: return nil
+        case .native: return "ca-app-pub-4525766212952142/4579888033"        // セッション一覧_ネイティブ
+        case .interstitial: return "ca-app-pub-4525766212952142/4398411864"  // 詳細から戻る_インタースティシャル
         }
     }
 }
