@@ -1008,17 +1008,26 @@ struct SessionDetailView: View {
                 }
             }
 
-            // デバッグ情報
-            Text("デバッグ情報")
+            // 記録の情報。緯度・経度はプレーした場所が分かってしまうので、開発用のビルドだけに出す
+            Text("記録の情報")
                 .font(.headline)
                 .padding(.horizontal)
             
             VStack(spacing: 12) {
-                StatisticRow(label: "GPSポイント数（生データ）", value: "\(gpsData.points.count)点", icon: "location.fill")
                 StatisticRow(label: "フィールド", value: field.name, icon: "map")
                 StatisticRow(label: "フィールドサイズ", value: "\(Int(field.dimensions.length))m × \(Int(field.dimensions.width))m", icon: "ruler")
+                StatisticRow(label: "GPSの記録点数", value: "\(gpsData.points.count)点", icon: "location.fill")
+                // GPSの精度（中央値）。10mより悪いと最高速度は参考値になる（統計推移仕様書 §10.1）
+                if let accuracy = displaySession.gpsAccuracyMedian {
+                    StatisticRow(
+                        label: "GPSの精度",
+                        value: String(format: "%.1f m", accuracy) + (displaySession.isLowGPSAccuracy ? "（低め）" : ""),
+                        icon: "scope"
+                    )
+                }
                 
-                // 座標範囲
+                #if DEBUG
+                // 座標範囲（開発用）
                 if let first = gpsData.points.first, let last = gpsData.points.last {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("GPS範囲:")
@@ -1040,6 +1049,7 @@ struct SessionDetailView: View {
                             .font(.caption2)
                     }
                 }
+                #endif
             }
             .padding()
             .background(Color(.systemGray6))
