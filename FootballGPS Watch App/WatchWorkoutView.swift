@@ -48,7 +48,7 @@ struct StartView: View {
                 .font(.system(size: 50))
                 .foregroundStyle(.green)
             
-            Text("Football GPS")
+            Text("FootballGPS")
                 .font(.headline)
             
             if showError {
