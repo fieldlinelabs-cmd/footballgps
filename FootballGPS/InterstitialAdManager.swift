@@ -26,7 +26,7 @@ final class InterstitialAdManager: NSObject, ObservableObject {
     private let presentDelaySeconds: TimeInterval = 0.5
     private let shownSessionIdsKey = "interstitialShownSessionIds"
 
-    private var interstitialAd: GADInterstitialAd?
+    private var interstitialAd: InterstitialAd?
     private var loadTask: Task<Void, Never>?
     private var presentationDelegate: InterstitialAdPresentationDelegate?
 
@@ -96,7 +96,7 @@ final class InterstitialAdManager: NSObject, ObservableObject {
         )
         presentationDelegate = delegate
         ad.fullScreenContentDelegate = delegate
-        ad.present(fromRootViewController: viewController)
+        ad.present(from: viewController)
     }
 
     // MARK: - 読み込み
@@ -111,7 +111,7 @@ final class InterstitialAdManager: NSObject, ObservableObject {
 
     private func load(adUnitID: String) async {
         do {
-            interstitialAd = try await GADInterstitialAd.load(withAdUnitID: adUnitID, request: GADRequest())
+            interstitialAd = try await InterstitialAd.load(with: adUnitID, request: Request())
             print("🎬 インタースティシャル広告 読み込み成功")
         } catch {
             interstitialAd = nil
@@ -135,7 +135,7 @@ final class InterstitialAdManager: NSObject, ObservableObject {
 }
 
 /// 広告のフルスクリーン表示イベントをクロージャに橋渡しするだけの薄いdelegate
-private final class InterstitialAdPresentationDelegate: NSObject, GADFullScreenContentDelegate {
+private final class InterstitialAdPresentationDelegate: NSObject, FullScreenContentDelegate {
     private let onWillPresent: () -> Void
     private let onDismissOrFail: () -> Void
 
@@ -144,15 +144,15 @@ private final class InterstitialAdPresentationDelegate: NSObject, GADFullScreenC
         self.onDismissOrFail = onDismissOrFail
     }
 
-    func adWillPresentFullScreenContent(_ ad: any GADFullScreenPresentingAd) {
+    func adWillPresentFullScreenContent(_ ad: any FullScreenPresentingAd) {
         onWillPresent()
     }
 
-    func adDidDismissFullScreenContent(_ ad: any GADFullScreenPresentingAd) {
+    func adDidDismissFullScreenContent(_ ad: any FullScreenPresentingAd) {
         onDismissOrFail()
     }
 
-    func ad(_ ad: any GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+    func ad(_ ad: any FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         onDismissOrFail()
     }
 }

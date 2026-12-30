@@ -120,16 +120,16 @@ enum AdConfiguration {
     static func applyAudienceSettings() {
         let age = UserProfileManager.shared.age
         let isChild = isChildDirected(age: age)
-        let configuration = GADMobileAds.sharedInstance().requestConfiguration
-        configuration.tagForChildDirectedTreatment = isChild ? true : nil
+        let configuration = MobileAds.shared.requestConfiguration
+        // SDK 13.3.0 で tagForChildDirectedTreatment は非推奨になり、ageRestrictedTreatment に置き換わった
+        configuration.ageRestrictedTreatment = isChild ? .child : .unspecified
         configuration.maxAdContentRating = isChild ? .general : nil
 
         #if DEBUG
         // 実機での確認用。SDKに渡った値をそのまま出す（テスト広告はタグの有無で見た目が変わらないため）
         let ageText = age.map { "\($0)歳" } ?? "生年月日なし"
-        let tag = configuration.tagForChildDirectedTreatment.map { "\($0)" } ?? "nil"
         let rating = configuration.maxAdContentRating?.rawValue ?? "nil"
-        print("🎬 子ども向けのタグ: \(isChild ? "オン" : "オフ")（年齢 \(ageText)、tagForChildDirectedTreatment=\(tag)、maxAdContentRating=\(rating)）")
+        print("🎬 子ども向けのタグ: \(isChild ? "オン" : "オフ")（年齢 \(ageText)、ageRestrictedTreatment=\(configuration.ageRestrictedTreatment.rawValue)、maxAdContentRating=\(rating)）")
         #endif
     }
 }
